@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Customers - News Messenger{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="header-left">
+        <h1>Customers</h1>
+        <p class="subtitle">Manage your customer contacts</p>
+    </div>
+    <a href="{{ url_for('customers_new') }}" class="btn btn-primary">
+        <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+        New Customer
+    </a>
+</div>
+
+<div class="table-container">
+    <div class="table-header">
+        <div class="table-header-cell" style="flex: 1;">NAME</div>
+        <div class="table-header-cell" style="flex: 1;">CONTACT</div>
+        <div class="table-header-cell" style="width: 150px;">CHANNEL</div>
+        <div class="table-header-cell" style="width: 200px;">GROUPS</div>
+        <div class="table-header-cell" style="width: 100px;">ACTIONS</div>
+    </div>
+
+    {% if customers %}
+        {% for customer in customers %}
+        <div class="table-row">
+            <div class="table-cell" style="flex: 1;">{{ customer.name }}</div>
+            <div class="table-cell" style="flex: 1;">
+                {% if customer.preferred_channel == 'email' %}{{ customer.email }}
+                {% elif customer.preferred_channel == 'whatsapp' %}{{ customer.whatsapp }}
+                {% elif customer.preferred_channel == 'line' %}{{ customer.line_id }}
+                {% endif %}
+            </div>
+            <div class="table-cell" style="width: 150px;">{{ customer.preferred_channel }}</div>
+            <div class="table-cell" style="width: 200px;">
+                {% if customer.groups %}
+                    {{ customer.groups | map(attribute='name') | join(', ') }}
+                {% else %}
+                    <span style="color: #999999;">None</span>
+                {% endif %}
+            </div>
+            <div class="table-cell" style="width: 100px;">
+                <a href="{{ url_for('customers_edit', customer_id=customer.id) }}" style="color: #000000;">Edit</a>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i data-lucide="users" class="empty-icon"></i>
+            <div class="empty-title">No customers yet</div>
+            <div class="empty-desc">Add your first customer to start sending news</div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

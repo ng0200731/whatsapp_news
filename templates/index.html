@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - News Messenger{% endblock %}
+
+{% block content %}
+<div class="header-left">
+    <h1>Dashboard</h1>
+    <p class="subtitle">Monitor your news delivery performance</p>
+</div>
+
+<div class="metrics-row">
+    <div class="metric">
+        <div class="metric-label">TOTAL CUSTOMERS</div>
+        <div class="metric-value">{{ customer_count }}</div>
+    </div>
+    <div class="metric">
+        <div class="metric-label">ACTIVE LISTS</div>
+        <div class="metric-value">{{ keyword_count }}</div>
+    </div>
+    <div class="metric">
+        <div class="metric-label">CUSTOMER GROUPS</div>
+        <div class="metric-value">{{ group_count }}</div>
+    </div>
+</div>
+
+<h2>Recent Activity</h2>
+
+<div class="activity-list mt-48">
+    <div class="activity-item">
+        <div class="activity-indicator success"></div>
+        <div class="activity-content">
+            <div class="activity-title">System initialized successfully</div>
+            <div class="activity-meta">Just now</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

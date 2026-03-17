@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}{% if keyword_list %}Edit{% else %}New{% endif %} Keyword List - News Messenger{% endblock %}
+
+{% block content %}
+<div class="header-left">
+    <h1>{% if keyword_list %}Edit{% else %}New{% endif %} Keyword List</h1>
+    <p class="subtitle">Configure your news search query</p>
+</div>
+
+<form method="POST" action="{% if keyword_list %}{{ url_for('keywords_update', list_id=keyword_list.id) }}{% else %}{{ url_for('keywords_create') }}{% endif %}" style="max-width: 600px; margin-top: 48px;">
+
+    <div class="form-group">
+        <label class="form-label" for="name">LIST NAME</label>
+        <input type="text" id="name" name="name" class="form-input" value="{{ keyword_list.name if keyword_list else '' }}" required>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="query_text">SEARCH QUERY</label>
+        <textarea id="query_text" name="query_text" class="form-textarea" rows="4" placeholder="Enter keywords to search for news..." required>{{ keyword_list.query_json.text if keyword_list and keyword_list.query_json.type == 'simple' else '' }}</textarea>
+        <p style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #999999; margin-top: 4px;">
+            Simple text search for MVP. Advanced query builder coming soon.
+        </p>
+    </div>
+
+    <div class="form-group">
+        <label class="form-checkbox">
+            <input type="checkbox" name="auto_enabled" {% if keyword_list and keyword_list.auto_enabled %}checked{% endif %}>
+            <span class="form-label" style="margin: 0;">Enable automatic delivery</span>
+        </label>
+    </div>
+
+    <div style="display: flex; gap: 12px; margin-top: 32px;">
+        <button type="submit" class="btn btn-primary">
+            {% if keyword_list %}Update{% else %}Create{% endif %} List
+        </button>
+        <a href="{{ url_for('keywords') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}

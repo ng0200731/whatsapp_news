@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}{% if customer %}Edit{% else %}New{% endif %} Customer - News Messenger{% endblock %}
+
+{% block content %}
+<div class="header-left">
+    <h1>{% if customer %}Edit{% else %}New{% endif %} Customer</h1>
+    <p class="subtitle">Configure customer contact information</p>
+</div>
+
+<form method="POST" action="{% if customer %}{{ url_for('customers_update', customer_id=customer.id) }}{% else %}{{ url_for('customers_create') }}{% endif %}" style="max-width: 600px; margin-top: 48px;">
+
+    <div class="form-group">
+        <label class="form-label" for="name">CUSTOMER NAME</label>
+        <input type="text" id="name" name="name" class="form-input" value="{{ customer.name if customer else '' }}" required>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="email">EMAIL ADDRESS</label>
+        <input type="email" id="email" name="email" class="form-input" value="{{ customer.email if customer else '' }}">
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="whatsapp">WHATSAPP NUMBER</label>
+        <input type="tel" id="whatsapp" name="whatsapp" class="form-input" placeholder="+1234567890" value="{{ customer.whatsapp if customer else '' }}">
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="line_id">LINE ID</label>
+        <input type="text" id="line_id" name="line_id" class="form-input" value="{{ customer.line_id if customer else '' }}">
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="preferred_channel">PREFERRED CHANNEL</label>
+        <select id="preferred_channel" name="preferred_channel" class="form-select" required>
+            <option value="email" {% if customer and customer.preferred_channel == 'email' %}selected{% endif %}>Email</option>
+            <option value="whatsapp" {% if customer and customer.preferred_channel == 'whatsapp' %}selected{% endif %}>WhatsApp</option>
+            <option value="line" {% if customer and customer.preferred_channel == 'line' %}selected{% endif %}>Line</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label">CUSTOMER GROUPS</label>
+        {% for group in groups %}
+        <label class="form-checkbox">
+            <input type="checkbox" name="groups" value="{{ group.id }}"
+                {% if customer and group.id in customer.group_ids %}checked{% endif %}>
+            <span style="font-family: 'Sora', sans-serif; font-size: 14px;">{{ group.name }}</span>
+        </label>
+        {% endfor %}
+    </div>
+
+    <div style="display: flex; gap: 12px; margin-top: 32px;">
+        <button type="submit" class="btn btn-primary">
+            {% if customer %}Update{% else %}Create{% endif %} Customer
+        </button>
+        <a href="{{ url_for('customers') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}

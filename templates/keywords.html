@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}Keyword Lists - News Messenger{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="header-left">
+        <h1>Keyword Lists</h1>
+        <p class="subtitle">Manage your news search queries</p>
+    </div>
+    <a href="{{ url_for('keywords_new') }}" class="btn btn-primary">
+        <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+        New List
+    </a>
+</div>
+
+<div class="table-container">
+    <div class="table-header">
+        <div class="table-header-cell" style="flex: 1;">NAME</div>
+        <div class="table-header-cell" style="flex: 1;">QUERY</div>
+        <div class="table-header-cell" style="width: 120px;">STATUS</div>
+        <div class="table-header-cell" style="width: 100px;">ACTIONS</div>
+    </div>
+
+    {% if lists %}
+        {% for list in lists %}
+        <div class="table-row">
+            <div class="table-cell" style="flex: 1;">{{ list.name }}</div>
+            <div class="table-cell" style="flex: 1;">{{ list.query_json.text if list.query_json.type == 'simple' else 'Complex query' }}</div>
+            <div class="table-cell" style="width: 120px;">
+                {% if list.auto_enabled %}
+                <span style="color: #22C55E;">Auto</span>
+                {% else %}
+                <span style="color: #999999;">Manual</span>
+                {% endif %}
+            </div>
+            <div class="table-cell" style="width: 100px;">
+                <form method="POST" action="{{ url_for('keywords_toggle', list_id=list.id) }}" style="display: inline;">
+                    <button type="submit" class="btn btn-secondary" style="padding: 6px 12px; font-size: 11px;">Toggle</button>
+                </form>
+                <a href="{{ url_for('keywords_edit', list_id=list.id) }}" style="margin-left: 8px; color: #000000;">Edit</a>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i data-lucide="file-text" class="empty-icon"></i>
+            <div class="empty-title">No keyword lists yet</div>
+            <div class="empty-desc">Create your first list to start tracking news</div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}
