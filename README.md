@@ -80,6 +80,28 @@ whatapp_send/
 5. Assign to customer groups
 6. Click "Create Customer"
 
+### Manual Send (Phase 2)
+
+1. Navigate to "Send" in the sidebar
+2. Select a keyword list
+3. Click "Fetch News" to get latest articles
+4. Click "Generate Digest" to create AI summary
+5. Select recipients from customer list
+6. Click "Send to Selected Customers"
+7. View results and check "Logs" page
+
+### Automation Rules (Phase 3)
+
+1. Navigate to "Automation Rules" in the sidebar
+2. Click "New Rule"
+3. Select keyword list
+4. Choose target (group or individual customer)
+5. Set frequency (daily/weekly/monthly) and time
+6. Click "Create Rule"
+7. Start the scheduler: `start_scheduler.bat`
+
+The scheduler runs continuously, checking every 5 minutes for rules that are due to execute.
+
 ### Viewing Groups
 
 Navigate to "Groups" to see all customer groups and their member counts. Customers are assigned to groups when creating or editing them.
@@ -104,12 +126,22 @@ Navigate to "Groups" to see all customer groups and their member counts. Custome
 - ✓ Delivery logging and monitoring
 - ✓ Workflow documentation
 
-**Phase 3 - Planned:**
+**Phase 3 (Automation) - Completed:**
+- ✓ Automation rules configuration UI
+- ✓ Scheduler with APScheduler
+- ✓ Daily/weekly/monthly frequency support
+- ✓ Group and individual customer targeting
+- ✓ Automatic news fetching and delivery
+- ✓ Rule management (pause/activate/edit/delete)
+- ✓ Comprehensive workflow documentation
+
+**Future Enhancements:**
 - Visual query builder for complex searches (AND/OR/NOT operators)
-- Automation rules configuration
-- Scheduled delivery system (APScheduler integration)
 - Customer preferences and filters
-- Analytics dashboard
+- Analytics dashboard (open rates, engagement metrics)
+- Email templates customization
+- Retry logic for failed deliveries
+- Multi-language support
 
 ## Design Philosophy
 

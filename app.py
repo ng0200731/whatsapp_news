@@ -13,6 +13,7 @@ sys.path.insert(0, str(tools_path))
 import db_keyword_list
 import db_customer
 import db_group
+import db_automation_rule
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = 'dev-secret-key-change-in-production'
@@ -298,6 +299,76 @@ def logs():
         logs_list = [dict(row) for row in cursor.fetchall()]
 
     return render_template('logs.html', logs=logs_list)
+
+# Automation Rules
+@app.route('/rules')
+def rules():
+    """List all automation rules"""
+    rules_list = db_automation_rule.get_all_automation_rules()
+    return render_template('rules.html', rules=rules_list)
+
+@app.route('/rules/new')
+def rules_new():
+    """Create new automation rule form"""
+    keyword_lists = db_keyword_list.get_all_keyword_lists()
+    customers_list = db_customer.get_all_customers()
+    groups = db_group.get_all_groups()
+    return render_template('rules_form.html', rule=None, keyword_lists=keyword_lists,
+                         customers=customers_list, groups=groups)
+
+@app.route('/rules', methods=['POST'])
+def rules_create():
+    """Save new automation rule"""
+    keyword_list_id = int(request.form.get('keyword_list_id'))
+    target_type = request.form.get('target_type')
+    target_id = int(request.form.get('target_id'))
+    frequency = request.form.get('frequency')
+    send_time = request.form.get('send_time')
+    active = request.form.get('active') == 'on'
+
+    db_automation_rule.create_automation_rule(
+        keyword_list_id, target_type, target_id, frequency, send_time, active
+    )
+    return redirect(url_for('rules'))
+
+@app.route('/rules/<int:rule_id>/edit')
+def rules_edit(rule_id):
+    """Edit automation rule form"""
+    rule = db_automation_rule.get_automation_rule(rule_id)
+    if not rule:
+        return "Not found", 404
+    keyword_lists = db_keyword_list.get_all_keyword_lists()
+    customers_list = db_customer.get_all_customers()
+    groups = db_group.get_all_groups()
+    return render_template('rules_form.html', rule=rule, keyword_lists=keyword_lists,
+                         customers=customers_list, groups=groups)
+
+@app.route('/rules/<int:rule_id>', methods=['POST'])
+def rules_update(rule_id):
+    """Update automation rule"""
+    keyword_list_id = int(request.form.get('keyword_list_id'))
+    target_type = request.form.get('target_type')
+    target_id = int(request.form.get('target_id'))
+    frequency = request.form.get('frequency')
+    send_time = request.form.get('send_time')
+    active = request.form.get('active') == 'on'
+
+    db_automation_rule.update_automation_rule(
+        rule_id, keyword_list_id, target_type, target_id, frequency, send_time, active
+    )
+    return redirect(url_for('rules'))
+
+@app.route('/rules/<int:rule_id>/toggle', methods=['POST'])
+def rules_toggle(rule_id):
+    """Toggle automation rule active status"""
+    db_automation_rule.toggle_automation_rule(rule_id)
+    return redirect(url_for('rules'))
+
+@app.route('/rules/<int:rule_id>/delete', methods=['POST'])
+def rules_delete(rule_id):
+    """Delete automation rule"""
+    db_automation_rule.delete_automation_rule(rule_id)
+    return redirect(url_for('rules'))
 
 if __name__ == '__main__':
     app.run(debug=True, port=5000)

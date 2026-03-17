@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Automation Rules - News Messenger{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div class="header-left">
+        <h1>Automation Rules</h1>
+        <p class="subtitle">Configure automatic news delivery schedules</p>
+    </div>
+    <a href="{{ url_for('rules_new') }}" class="btn btn-primary">
+        <i data-lucide="plus" style="width: 14px; height: 14px;"></i>
+        New Rule
+    </a>
+</div>
+
+<div class="table-container">
+    <div class="table-header">
+        <div class="table-header-cell" style="flex: 1;">KEYWORD LIST</div>
+        <div class="table-header-cell" style="flex: 1;">TARGET</div>
+        <div class="table-header-cell" style="width: 120px;">FREQUENCY</div>
+        <div class="table-header-cell" style="width: 100px;">TIME</div>
+        <div class="table-header-cell" style="width: 180px;">LAST SENT</div>
+        <div class="table-header-cell" style="width: 100px;">STATUS</div>
+        <div class="table-header-cell" style="width: 150px;">ACTIONS</div>
+    </div>
+
+    {% if rules %}
+        {% for rule in rules %}
+        <div class="table-row">
+            <div class="table-cell" style="flex: 1;">{{ rule.keyword_list_name }}</div>
+            <div class="table-cell" style="flex: 1;">
+                {{ rule.target_name }}
+                <span style="color: #999999; font-size: 11px;">({{ rule.target_type }})</span>
+            </div>
+            <div class="table-cell" style="width: 120px;">{{ rule.frequency }}</div>
+            <div class="table-cell" style="width: 100px;">{{ rule.send_time }}</div>
+            <div class="table-cell" style="width: 180px;">
+                {% if rule.last_sent_at %}
+                    {{ rule.last_sent_at[:19] }}
+                {% else %}
+                    <span style="color: #999999;">Never</span>
+                {% endif %}
+            </div>
+            <div class="table-cell" style="width: 100px;">
+                {% if rule.active %}
+                <span style="color: #22C55E;">● Active</span>
+                {% else %}
+                <span style="color: #999999;">○ Inactive</span>
+                {% endif %}
+            </div>
+            <div class="table-cell" style="width: 150px;">
+                <form method="POST" action="{{ url_for('rules_toggle', rule_id=rule.id) }}" style="display: inline;">
+                    <button type="submit" class="btn btn-secondary" style="padding: 6px 12px; font-size: 11px;">
+                        {% if rule.active %}Pause{% else %}Activate{% endif %}
+                    </button>
+                </form>
+                <a href="{{ url_for('rules_edit', rule_id=rule.id) }}" style="margin-left: 8px; color: #000000;">Edit</a>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i data-lucide="clock" class="empty-icon"></i>
+            <div class="empty-title">No automation rules yet</div>
+            <div class="empty-desc">Create a rule to automatically send news digests</div>
+        </div>
+    {% endif %}
+</div>
+
+<div style="margin-top: 32px; padding: 20px; background: #F5F5F5; border: 1px solid #E5E5E5;">
+    <h2 style="font-size: 16px; margin-bottom: 12px;">How Automation Works</h2>
+    <p style="font-family: 'Sora', sans-serif; font-size: 14px; line-height: 1.6; color: #5E5E5E;">
+        Automation rules run on a schedule to fetch news, generate digests, and send them to customers automatically.
+        To enable automation, you need to run the scheduler:
+    </p>
+    <pre style="background: #000000; color: #FAFAFA; padding: 12px; margin-top: 12px; font-family: 'IBM Plex Mono', monospace; font-size: 12px;">py tools\process_automation_rules.py</pre>
+    <p style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #999999; margin-top: 8px;">
+        The scheduler checks every 5 minutes for rules that are due to run.
+    </p>
+</div>
+
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

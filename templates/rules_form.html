@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}{% if rule %}Edit{% else %}New{% endif %} Automation Rule - News Messenger{% endblock %}
+
+{% block content %}
+<div class="header-left">
+    <h1>{% if rule %}Edit{% else %}New{% endif %} Automation Rule</h1>
+    <p class="subtitle">Configure automatic news delivery</p>
+</div>
+
+<form method="POST" action="{% if rule %}{{ url_for('rules_update', rule_id=rule.id) }}{% else %}{{ url_for('rules_create') }}{% endif %}" style="max-width: 600px; margin-top: 48px;">
+
+    <div class="form-group">
+        <label class="form-label" for="keyword_list_id">KEYWORD LIST</label>
+        <select id="keyword_list_id" name="keyword_list_id" class="form-select" required>
+            <option value="">Select a keyword list...</option>
+            {% for kl in keyword_lists %}
+            <option value="{{ kl.id }}" {% if rule and rule.keyword_list_id == kl.id %}selected{% endif %}>
+                {{ kl.name }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="target_type">SEND TO</label>
+        <select id="target_type" name="target_type" class="form-select" required onchange="updateTargetOptions()">
+            <option value="">Select target type...</option>
+            <option value="group" {% if rule and rule.target_type == 'group' %}selected{% endif %}>Customer Group</option>
+            <option value="customer" {% if rule and rule.target_type == 'customer' %}selected{% endif %}>Individual Customer</option>
+        </select>
+    </div>
+
+    <div class="form-group" id="group_select" style="display: none;">
+        <label class="form-label" for="group_id">SELECT GROUP</label>
+        <select id="group_id" name="target_id" class="form-select">
+            <option value="">Select a group...</option>
+            {% for group in groups %}
+            <option value="{{ group.id }}" {% if rule and rule.target_type == 'group' and rule.target_id == group.id %}selected{% endif %}>
+                {{ group.name }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group" id="customer_select" style="display: none;">
+        <label class="form-label" for="customer_id">SELECT CUSTOMER</label>
+        <select id="customer_id" name="target_id" class="form-select">
+            <option value="">Select a customer...</option>
+            {% for customer in customers %}
+            <option value="{{ customer.id }}" {% if rule and rule.target_type == 'customer' and rule.target_id == customer.id %}selected{% endif %}>
+                {{ customer.name }} ({{ customer.preferred_channel }})
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="frequency">FREQUENCY</label>
+        <select id="frequency" name="frequency" class="form-select" required>
+            <option value="daily" {% if rule and rule.frequency == 'daily' %}selected{% endif %}>Daily</option>
+            <option value="weekly" {% if rule and rule.frequency == 'weekly' %}selected{% endif %}>Weekly</option>
+            <option value="monthly" {% if rule and rule.frequency == 'monthly' %}selected{% endif %}>Monthly</option>
+        </select>
+    </div>
+
+    <div class="form-group">
+        <label class="form-label" for="send_time">SEND TIME (24-hour format)</label>
+        <input type="time" id="send_time" name="send_time" class="form-input" value="{{ rule.send_time if rule else '09:00' }}" required>
+        <p style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #999999; margin-top: 4px;">
+            Time when the digest should be sent (e.g., 09:00 for 9 AM)
+        </p>
+    </div>
+
+    <div class="form-group">
+        <label class="form-checkbox">
+            <input type="checkbox" name="active" {% if not rule or rule.active %}checked{% endif %}>
+            <span class="form-label" style="margin: 0;">Active (rule will run automatically)</span>
+        </label>
+    </div>
+
+    <div style="display: flex; gap: 12px; margin-top: 32px;">
+        <button type="submit" class="btn btn-primary">
+            {% if rule %}Update{% else %}Create{% endif %} Rule
+        </button>
+        <a href="{{ url_for('rules') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+</form>
+
+<script>
+function updateTargetOptions() {
+    const targetType = document.getElementById('target_type').value;
+    const groupSelect = document.getElementById('group_select');
+    const customerSelect = document.getElementById('customer_select');
+    const groupInput = document.getElementById('group_id');
+    const customerInput = document.getElementById('customer_id');
+
+    if (targetType === 'group') {
+        groupSelect.style.display = 'flex';
+        customerSelect.style.display = 'none';
+        groupInput.required = true;
+        customerInput.required = false;
+        customerInput.value = '';
+    } else if (targetType === 'customer') {
+        groupSelect.style.display = 'none';
+        customerSelect.style.display = 'flex';
+        groupInput.required = false;
+        customerInput.required = true;
+        groupInput.value = '';
+    } else {
+        groupSelect.style.display = 'none';
+        customerSelect.style.display = 'none';
+        groupInput.required = false;
+        customerInput.required = false;
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    updateTargetOptions();
+});
+</script>
+{% endblock %}
