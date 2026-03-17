@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Manual Send - News Messenger{% endblock %}
+
+{% block content %}
+<div class="header-left">
+    <h1>Manual Send</h1>
+    <p class="subtitle">Fetch news and send to customers</p>
+</div>
+
+<div style="max-width: 800px; margin-top: 48px;">
+    <!-- Step 1: Select Keyword List -->
+    <div class="form-group">
+        <label class="form-label" for="keyword_list">SELECT KEYWORD LIST</label>
+        <select id="keyword_list" class="form-select" required>
+            <option value="">Choose a keyword list...</option>
+            {% for list in keyword_lists %}
+            <option value="{{ list.id }}">{{ list.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- Step 2: Fetch News -->
+    <div id="fetch-section" style="display: none; margin-top: 32px;">
+        <h2>Fetch News</h2>
+        <div class="form-group">
+            <label class="form-label" for="days_back">DAYS TO LOOK BACK</label>
+            <input type="number" id="days_back" class="form-input" value="7" min="1" max="30">
+        </div>
+        <button id="fetch-btn" class="btn btn-primary">
+            <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+            Fetch News
+        </button>
+        <div id="fetch-result" style="margin-top: 16px;"></div>
+    </div>
+
+    <!-- Step 3: Generate Digest -->
+    <div id="digest-section" style="display: none; margin-top: 32px;">
+        <h2>Generate Digest</h2>
+        <button id="preview-btn" class="btn btn-primary">
+            <i data-lucide="file-text" style="width: 14px; height: 14px;"></i>
+            Generate Digest
+        </button>
+        <div id="digest-preview" style="margin-top: 16px;"></div>
+    </div>
+
+    <!-- Step 4: Select Recipients -->
+    <div id="recipients-section" style="display: none; margin-top: 32px;">
+        <h2>Select Recipients</h2>
+        <div id="customers-list" style="margin-top: 16px;"></div>
+    </div>
+
+    <!-- Step 5: Send -->
+    <div id="send-section" style="display: none; margin-top: 32px;">
+        <button id="send-btn" class="btn btn-primary">
+            <i data-lucide="send" style="width: 14px; height: 14px;"></i>
+            Send to Selected Customers
+        </button>
+        <div id="send-result" style="margin-top: 16px;"></div>
+    </div>
+</div>
+
+<script>
+let selectedListId = null;
+let digestText = null;
+
+// Step 1: Keyword list selection
+document.getElementById('keyword_list').addEventListener('change', function() {
+    selectedListId = this.value;
+    if (selectedListId) {
+        document.getElementById('fetch-section').style.display = 'block';
+        document.getElementById('digest-section').style.display = 'none';
+        document.getElementById('recipients-section').style.display = 'none';
+        document.getElementById('send-section').style.display = 'none';
+    }
+});
+
+// Step 2: Fetch news
+document.getElementById('fetch-btn').addEventListener('click', async function() {
+    const daysBack = document.getElementById('days_back').value;
+    const resultDiv = document.getElementById('fetch-result');
+
+    resultDiv.innerHTML = '<p style="color: #999999;">Fetching news...</p>';
+
+    const formData = new FormData();
+    formData.append('keyword_list_id', selectedListId);
+    formData.append('days_back', daysBack);
+
+    try {
+        const response = await fetch('/send/fetch', {
+            method: 'POST',
+            body: formData
+        });
+        const result = await response.json();
+
+        if (result.success) {
+            resultDiv.innerHTML = `
+                <p style="color: #22C55E;">✓ Fetched ${result.fetched} articles, saved ${result.saved} new articles</p>
+            `;
+            document.getElementById('digest-section').style.display = 'block';
+        } else {
+            resultDiv.innerHTML = `<p style="color: #DC2626;">Error: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p style="color: #DC2626;">Error: ${error.message}</p>`;
+    }
+});
+
+// Step 3: Generate digest
+document.getElementById('preview-btn').addEventListener('click', async function() {
+    const previewDiv = document.getElementById('digest-preview');
+
+    previewDiv.innerHTML = '<p style="color: #999999;">Generating digest...</p>';
+
+    const formData = new FormData();
+    formData.append('keyword_list_id', selectedListId);
+
+    try {
+        const response = await fetch('/send/preview', {
+            method: 'POST',
+            body: formData
+        });
+        const result = await response.json();
+
+        if (result.success) {
+            digestText = result.digest;
+            previewDiv.innerHTML = `
+                <div style="background: #F5F5F5; padding: 20px; border: 1px solid #E5E5E5; white-space: pre-wrap; font-family: 'Sora', sans-serif; font-size: 14px; line-height: 1.6;">
+                    ${result.digest}
+                </div>
+                <p style="margin-top: 12px; font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #999999;">
+                    ${result.article_count} articles included
+                </p>
+            `;
+            loadCustomers();
+            document.getElementById('recipients-section').style.display = 'block';
+            document.getElementById('send-section').style.display = 'block';
+        } else {
+            previewDiv.innerHTML = `<p style="color: #DC2626;">Error: ${result.error}</p>`;
+        }
+    } catch (error) {
+        previewDiv.innerHTML = `<p style="color: #DC2626;">Error: ${error.message}</p>`;
+    }
+});
+
+// Load customers
+async function loadCustomers() {
+    const customersDiv = document.getElementById('customers-list');
+    customersDiv.innerHTML = `
+        <p style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #999999; margin-bottom: 16px;">
+            Select customers to receive the digest. Messages will be sent via their preferred channel.
+        </p>
+        {% for customer in customers %}
+        <label class="form-checkbox" style="margin-bottom: 8px;">
+            <input type="checkbox" name="customer_ids" value="{{ customer.id }}">
+            <span style="font-family: 'Sora', sans-serif; font-size: 14px;">
+                {{ customer.name }} - {{ customer.preferred_channel }}
+                {% if customer.preferred_channel == 'email' %}({{ customer.email }})
+                {% elif customer.preferred_channel == 'whatsapp' %}({{ customer.whatsapp }})
+                {% elif customer.preferred_channel == 'line' %}({{ customer.line_id }})
+                {% endif %}
+            </span>
+        </label>
+        {% endfor %}
+    `;
+}
+
+// Step 5: Send
+document.getElementById('send-btn').addEventListener('click', async function() {
+    const checkboxes = document.querySelectorAll('input[name="customer_ids"]:checked');
+    const customerIds = Array.from(checkboxes).map(cb => cb.value);
+
+    if (customerIds.length === 0) {
+        alert('Please select at least one customer');
+        return;
+    }
+
+    const resultDiv = document.getElementById('send-result');
+    resultDiv.innerHTML = '<p style="color: #999999;">Sending messages...</p>';
+
+    const formData = new FormData();
+    formData.append('keyword_list_id', selectedListId);
+    formData.append('digest_text', digestText);
+    customerIds.forEach(id => formData.append('customer_ids', id));
+
+    try {
+        const response = await fetch('/send/execute', {
+            method: 'POST',
+            body: formData
+        });
+        const result = await response.json();
+
+        if (result.success) {
+            let html = `<p style="color: #22C55E;">✓ Sent ${result.success_count} messages successfully</p>`;
+            if (result.failure_count > 0) {
+                html += `<p style="color: #DC2626;">✗ ${result.failure_count} messages failed</p>`;
+            }
+            html += '<div style="margin-top: 16px;">';
+            result.results.forEach(r => {
+                const color = r.success ? '#22C55E' : '#DC2626';
+                const icon = r.success ? '✓' : '✗';
+                html += `<p style="color: ${color}; font-family: 'IBM Plex Mono', monospace; font-size: 12px;">
+                    ${icon} ${r.customer_name} (${r.channel}): ${r.success ? 'Sent' : r.error}
+                </p>`;
+            });
+            html += '</div>';
+            resultDiv.innerHTML = html;
+        } else {
+            resultDiv.innerHTML = `<p style="color: #DC2626;">Error: ${result.error}</p>`;
+        }
+    } catch (error) {
+        resultDiv.innerHTML = `<p style="color: #DC2626;">Error: ${error.message}</p>`;
+    }
+});
+
+lucide.createIcons();
+</script>
+{% endblock %}

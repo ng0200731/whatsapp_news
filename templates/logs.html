@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Delivery Logs - News Messenger{% endblock %}
+
+{% block content %}
+<div class="header-left">
+    <h1>Delivery Logs</h1>
+    <p class="subtitle">Track message delivery status</p>
+</div>
+
+<div class="table-container" style="margin-top: 48px;">
+    <div class="table-header">
+        <div class="table-header-cell" style="width: 180px;">TIMESTAMP</div>
+        <div class="table-header-cell" style="flex: 1;">CUSTOMER</div>
+        <div class="table-header-cell" style="flex: 1;">KEYWORD LIST</div>
+        <div class="table-header-cell" style="width: 120px;">CHANNEL</div>
+        <div class="table-header-cell" style="width: 100px;">STATUS</div>
+        <div class="table-header-cell" style="flex: 1;">ERROR</div>
+    </div>
+
+    {% if logs %}
+        {% for log in logs %}
+        <div class="table-row">
+            <div class="table-cell" style="width: 180px;">{{ log.sent_at[:19] }}</div>
+            <div class="table-cell" style="flex: 1;">{{ log.customer_name }}</div>
+            <div class="table-cell" style="flex: 1;">{{ log.keyword_list_name }}</div>
+            <div class="table-cell" style="width: 120px;">{{ log.channel }}</div>
+            <div class="table-cell" style="width: 100px;">
+                {% if log.status == 'sent' %}
+                <span style="color: #22C55E;">✓ Sent</span>
+                {% else %}
+                <span style="color: #DC2626;">✗ Failed</span>
+                {% endif %}
+            </div>
+            <div class="table-cell" style="flex: 1; color: #DC2626;">
+                {{ log.error_message or '—' }}
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <i data-lucide="inbox" class="empty-icon"></i>
+            <div class="empty-title">No delivery logs yet</div>
+            <div class="empty-desc">Send your first digest to see delivery logs here</div>
+        </div>
+    {% endif %}
+</div>
+
+<p style="font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: #999999; margin-top: 24px;">
+    Showing last 100 delivery attempts
+</p>
+
+<script>
+    lucide.createIcons();
+</script>
+{% endblock %}

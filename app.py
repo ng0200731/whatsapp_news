@@ -184,5 +184,120 @@ def groups():
         group['member_count'] = len(members)
     return render_template('groups.html', groups=groups_list)
 
+# Manual Send
+@app.route('/send')
+def send():
+    """Manual send interface"""
+    keyword_lists = db_keyword_list.get_all_keyword_lists()
+    customers_list = db_customer.get_all_customers()
+    return render_template('send.html', keyword_lists=keyword_lists, customers=customers_list)
+
+@app.route('/send/fetch', methods=['POST'])
+def send_fetch():
+    """Fetch news for selected keyword list"""
+    import fetch_news
+
+    list_id = int(request.form.get('keyword_list_id'))
+    days_back = int(request.form.get('days_back', 7))
+
+    result = fetch_news.fetch_and_save_news(list_id, days_back=days_back)
+
+    return jsonify(result)
+
+@app.route('/send/preview', methods=['POST'])
+def send_preview():
+    """Generate digest preview"""
+    import summarize_articles
+
+    list_id = int(request.form.get('keyword_list_id'))
+
+    result = summarize_articles.generate_digest_for_keyword_list(list_id)
+
+    return jsonify(result)
+
+@app.route('/send/execute', methods=['POST'])
+def send_execute():
+    """Execute manual send"""
+    import send_email
+    import send_whatsapp
+    import send_line
+
+    list_id = int(request.form.get('keyword_list_id'))
+    customer_ids = request.form.getlist('customer_ids')
+    digest_text = request.form.get('digest_text')
+
+    keyword_list = db_keyword_list.get_keyword_list(list_id)
+    if not keyword_list:
+        return jsonify({'success': False, 'error': 'Keyword list not found'})
+
+    results = []
+    for customer_id in customer_ids:
+        customer_id = int(customer_id)
+        customer = db_customer.get_customer(customer_id)
+
+        if not customer:
+            results.append({
+                'customer_id': customer_id,
+                'success': False,
+                'error': 'Customer not found'
+            })
+            continue
+
+        # Send via preferred channel
+        if customer['preferred_channel'] == 'email':
+            result = send_email.send_digest_email(
+                customer_id, list_id, digest_text, keyword_list['name']
+            )
+        elif customer['preferred_channel'] == 'whatsapp':
+            result = send_whatsapp.send_digest_whatsapp(
+                customer_id, list_id, digest_text, keyword_list['name']
+            )
+        elif customer['preferred_channel'] == 'line':
+            result = send_line.send_digest_line(
+                customer_id, list_id, digest_text, keyword_list['name']
+            )
+        else:
+            result = {'success': False, 'error': 'Invalid channel'}
+
+        results.append({
+            'customer_id': customer_id,
+            'customer_name': customer['name'],
+            'channel': customer['preferred_channel'],
+            **result
+        })
+
+    success_count = sum(1 for r in results if r['success'])
+    failure_count = len(results) - success_count
+
+    return jsonify({
+        'success': True,
+        'results': results,
+        'success_count': success_count,
+        'failure_count': failure_count
+    })
+
+# Delivery Logs
+@app.route('/logs')
+def logs():
+    """View delivery logs"""
+    from db_helper import get_db_connection
+
+    with get_db_connection() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT
+                dl.*,
+                c.name as customer_name,
+                kl.name as keyword_list_name
+            FROM delivery_logs dl
+            JOIN customers c ON dl.customer_id = c.id
+            JOIN keyword_lists kl ON dl.keyword_list_id = kl.id
+            ORDER BY dl.sent_at DESC
+            LIMIT 100
+        """)
+        logs_list = [dict(row) for row in cursor.fetchall()]
+
+    return render_template('logs.html', logs=logs_list)
+
 if __name__ == '__main__':
     app.run(debug=True, port=5000)

@@ -26,6 +26,12 @@
             <a href="{{ url_for('groups') }}">
                 <i data-lucide="layers" class="nav-icon {% if request.endpoint == 'groups' %}active{% endif %}"></i>
             </a>
+            <a href="{{ url_for('send') }}">
+                <i data-lucide="send" class="nav-icon {% if request.endpoint == 'send' %}active{% endif %}"></i>
+            </a>
+            <a href="{{ url_for('logs') }}">
+                <i data-lucide="list" class="nav-icon {% if request.endpoint == 'logs' %}active{% endif %}"></i>
+            </a>
         </div>
         <div class="nav-bottom">
             <i data-lucide="settings" class="nav-icon"></i>
